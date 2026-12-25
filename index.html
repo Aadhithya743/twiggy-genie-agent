@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Twiggy Genie</title>
+<style>:root{color-scheme:light dark}body{font:16px system-ui;max-width:56rem;margin:auto;padding:1rem}main{display:flex;gap:1rem;flex-wrap:wrap}section{flex:2 1 20rem}aside{flex:1 1 12rem;border-left:3px solid #e8590c;padding-left:1rem}input,select,button{font:inherit;padding:.4rem;margin:.15rem}pre{white-space:pre-wrap}small{display:block;opacity:.7;overflow-wrap:anywhere}</style>
+<h1>Twiggy Genie</h1>
+<div id=a><input id=e placeholder=Email><input id=w type=password placeholder="Password (8+)"><br>
+<select id=d><option>veg<option>jain<option>eggetarian<option>nonveg</select><select id=c><option>Chennai<option>Bengaluru<option>Mumbai<option>Delhi<option>Hyderabad<option>Pune</select>
+<input id=g placeholder="Allergens, comma separated"><input id=n placeholder=Address><input id=b type=number value=500 aria-label=Budget><br><button onclick="auth('signup')">Sign up</button><button onclick="auth('login')">Log in</button></div>
+<main id=m hidden><section><div id=log></div><form id=f><input id=t placeholder="Something spicy under ₹300" size=30><button>Send</button></form></section><aside><h2>Cart</h2><div id=cart>Empty</div></aside></main>
+<script>
+let T;const add=(x,tag='pre')=>{const el=document.createElement(tag);el.textContent=x;log.append(el)};
+const post=(u,o)=>fetch(u,{method:'POST',headers:{Authorization:'Bearer '+T},body:JSON.stringify(o)});
+async function auth(k){const r=await(await post('/api/'+k,{email:e.value,password:w.value,profile:{diet:d.value,city:c.value,budget:+b.value,address:n.value||c.value,allergens:g.value.split(',').filter(x=>x.trim())}})).json();if(r.error)return alert(r.error);T=r.token;a.hidden=true;m.hidden=false;refresh()}
+async function refresh(){const v=await(await fetch('/api/cart',{headers:{Authorization:'Bearer '+T}})).json();cart.innerText=v.items.length?v.items.map(i=>i.quantity+' × '+i.name+' ₹'+i.price).join('\n')+'\nTotal ₹'+v.total:'Empty'}
+f.onsubmit=async ev=>{ev.preventDefault();const x=t.value;if(!x)return;t.value='';add('You: '+x);const rd=(await post('/api/chat',{message:x})).body.getReader(),dec=new TextDecoder();let s='';for(;;){const{value,done}=await rd.read();if(done)break;s+=dec.decode(value,{stream:true});const p=s.split('\n\n');s=p.pop();for(const l of p){const j=JSON.parse(l.slice(6));j.tool?add('Tool used: '+j.tool,'small'):add('Genie: '+j.reply);refresh();if(j.tool==='place_order'&&j.result.order_id)track()}}}
+async function track(){const rd=(await fetch('/api/track',{headers:{Authorization:'Bearer '+T}})).body.getReader(),dec=new TextDecoder();for(;;){const{value,done}=await rd.read();if(done)break;for(const m of dec.decode(value).matchAll(/"status": "(\w+)"/g))add('Order status: '+m[1].replaceAll('_',' '))}}
+</script>
