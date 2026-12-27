@@ -30,3 +30,25 @@ Any Python host: start command `python twiggy.py` (reads `PORT`). SQLite is rese
 ## Limits
 MCP is a hand-written, stateless, JSON-response Streamable HTTP server (not the official SDK). No rate limiting. Closed means `is_open: false`; `open_hours` is not enforced.
 
+
+## Test login
+demo@twiggy.test / demo12345 (veg, peanut allergy, Chennai). Recreated at server start. Shared, public demo data only.
+
+## Environment
+See `.env.example`. The app reads real environment variables; it does not load a .env file.
+
+## Feature status
+| Item | Status |
+|---|---|
+| Auth, profile, commerce API | Built |
+| MCP server, 8 tools | Built; tool list checked on the live link with PowerShell, not verified in a GUI client |
+| Genie chat, cart, tool calls | Built |
+| Guardrails | Built; 5 unit tests |
+| Evals | Partial: fewer than 25 runs completed (see Evals) |
+| Order status push, "usual" order | Built, limited testing |
+| Voice, Hinglish, group orders | Not built |
+
+## AI usage log
+- Claude (Anthropic): wrote the code, tests and docs, and guided debugging and deployment.
+- Me: ran the code and tests, pushed to GitHub, deployed on Render, ran the evals and reported errors.
+- Groq (gpt-oss models): the language model inside Genie at run time.

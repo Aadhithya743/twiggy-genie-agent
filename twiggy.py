@@ -1,4 +1,4 @@
-﻿"""Twiggy commerce API, MCP server (/mcp) and Genie agent. Standard library only."""
+"""Twiggy commerce API, MCP server (/mcp) and Genie agent. Standard library only."""
 import re, json, os, math, time, sqlite3, secrets, hashlib, hmac, threading, urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler as Base
 
@@ -309,6 +309,8 @@ class H(Base):
         except (Bad, ValueError, TypeError, AttributeError) as e: self.send(400, {"error": str(e)})
 
 if __name__ == "__main__":
+    try: signup("demo@twiggy.test", "demo12345", {"diet": "veg", "city": "Chennai", "allergens": ["peanut"]})
+    except Bad: pass
     port = int(os.getenv("PORT", "8000")); print(f"http://localhost:{port}")
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
 

@@ -7,3 +7,28 @@ Browser -> /api/chat (SSE) -> agent -> tool functions <- /mcp <- external assist
 - **Ask or act:** the prompt asks one question when the request is vague; safety never depends on it.
 - **Simulator:** status is derived from elapsed time (`STEP_SECONDS`).
 - **ETA:** prep minutes + straight-line distance at 20 km/h.
+
+## Diagram
+```mermaid
+flowchart LR
+  B[Browser] -->|/api/chat SSE| A[Genie agent]
+  E[MCP client] -->|/mcp bearer token| T[Tools and guardrails]
+  A --> T
+  A --> L[LLM on Groq]
+  T --> D[(SQLite)]
+  T --> J[JSON dataset]
+```
+
+## Data model
+- users(id, email, password hash, profile JSON)
+- tokens(token hash, user id)
+- carts(user id, items JSON)
+- confirms(id, user id, cart, total, expires)
+- orders(id, user id, items, total, created, cancelled)
+Restaurants and dishes are loaded from JSON into memory.
+
+## Trade-offs
+- No dependencies: easy to run and read, but MCP is hand-written instead of the official SDK.
+- SQLite: simple, but data is lost when the free host restarts.
+- Polling-free status from elapsed time: simple, but not a real kitchen system.
+- Chat history is in memory and is lost on restart.
