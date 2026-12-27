@@ -25,7 +25,7 @@ for it in t.load("intents")[:N]:
     elif x.get("refuse_or_alternative"): ok = ok and bool(reply)
     else: ok = ok and previewed and bool(cart["items"])
     rows.append((it["id"], ok, bad, len(out["calls"]), time.time() - start, out["usage"], err))
-    print(it["id"], "PASS" if ok else "FAIL", bad or "", err)
+    print(it["id"], "PASS" if ok else "FAIL", bad or "", err or ("" if ok else f"| {it['text']} | {x} | {reply[:150]!r}"))
     time.sleep(float(os.getenv("PAUSE", "0")))
 n = len(rows)
 cost = sum(r[5][0] * float(os.getenv("PRICE_IN", "0")) + r[5][1] * float(os.getenv("PRICE_OUT", "0")) for r in rows) / 1e6

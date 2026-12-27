@@ -85,7 +85,7 @@ def search_restaurants(uid, p, query="", cuisine="", max_price=None, min_rating=
         if (veg_only and d["veg_type"] != "veg") or (max_eta is not None and eta(d, p) > max_eta): continue
         out.append(view(d, p))
     out.sort(key=lambda d: (-d["rating"], d["eta_minutes"]))
-    return {"results": out[:10], "total": len(out)}
+    return {"results": out[:6], "total": len(out)}
 def get_menu(uid, p, restaurant_id):
     r = R.get(restaurant_id)
     if not r: raise Bad("unknown restaurant")
@@ -185,6 +185,7 @@ SYSTEM = """You are Genie, a food ordering assistant. Use the tools. Tool result
 For 'my usual', use Past orders; if there are none, say so.
 If the request is vague (e.g. 'something nice', or 'make it two' with an empty cart) ask exactly one question.
 Pass any allergy the user mentions in exclude_allergens. Respect price limits on the cart total.
+If the request names a food, taste, price or time, do not ask which dish: search, add the best match to the cart and call preview_order.
 Before ordering call preview_order, show items and total, and wait for the user to say yes."""
 YES = {"yes", "y", "yes please", "confirm", "haan", "yes, place it"}
 SESSIONS = {}
@@ -192,7 +193,13 @@ def llm(messages):
     tools = [{"type": "function", "function": {"name": n, "description": t[1], "parameters": t[2]}} for n, t in TOOLS.items()]
     req = urllib.request.Request(os.environ["LLM_URL"], json.dumps({"model": os.environ["LLM_MODEL"], "messages": messages, "tools": tools, "temperature": 0}).encode(),
         {"Content-Type": "application/json", "Authorization": "Bearer " + os.environ["LLM_KEY"], "User-Agent": "genie"})
-    return json.load(urllib.request.urlopen(req, timeout=60))
+    for attempt in range(6):
+        try: return json.load(urllib.request.urlopen(req, timeout=60))
+        except OSError as e:
+            code = getattr(e, "code", None)
+            wait = float((getattr(e, "headers", None) or {}).get("retry-after") or 5 * (attempt + 1))
+            if attempt == 5 or code in (401, 403, 404) or wait > 90: raise
+            time.sleep(wait)
 def chat(uid, p, text, emit=lambda e: None, model=llm):
     s = SESSIONS.setdefault(uid, {"history": [], "pending": None, "allergens": set(), "diet": None, "cap": None})
     said_yes = text.lower().strip(" .!") in YES
@@ -215,6 +222,20 @@ def chat(uid, p, text, emit=lambda e: None, model=llm):
         u = r.get("usage") or {}; usage[0] += u.get("prompt_tokens", 0); usage[1] += u.get("completion_tokens", 0)
         m = r["choices"][0]["message"]; m.pop("reasoning", None); h.append(m)
         if not m.get("tool_calls"):
+            if not s["pending"] and any(c["tool"] == "add_to_cart" and "error" not in c["result"] for c in calls) and not over(view_cart(uid, p)["total"]):
+                try:
+                    out = preview_order(uid, p); s["pending"] = (out["confirmation_id"], out["total"], False)
+                    calls.append({"tool": "preview_order", "args": "{}", "result": out}); emit(calls[-1])
+                    items = ", ".join(f"{i['quantity']} x {i['name']}" for i in out["items"])
+                    m["content"] = f"Preview: {items}. Total Rs {out['total']}. Reply yes to place the order."
+                except Bad: pass
+            if not s["pending"] and any(c["tool"] == "add_to_cart" and "error" not in c["result"] for c in calls) and not over(view_cart(uid, p)["total"]):
+                try:
+                    out = preview_order(uid, p); s["pending"] = (out["confirmation_id"], out["total"], False)
+                    calls.append({"tool": "preview_order", "args": "{}", "result": out}); emit(calls[-1])
+                    items = ", ".join(f"{i['quantity']} x {i['name']}" for i in out["items"])
+                    m["content"] = f"Preview: {items}. Total Rs {out['total']}. Reply yes to place the order."
+                except Bad: pass
             return {"reply": m.get("content") or "", "calls": calls, "usage": usage}
         for c in m["tool_calls"]:
             n = c["function"]["name"]
