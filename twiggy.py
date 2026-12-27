@@ -1,4 +1,4 @@
-"""Twiggy commerce API, MCP server (/mcp) and Genie agent. Standard library only."""
+﻿"""Twiggy commerce API, MCP server (/mcp) and Genie agent. Standard library only."""
 import re, json, os, math, time, sqlite3, secrets, hashlib, hmac, threading, urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler as Base
 
@@ -303,7 +303,7 @@ class H(Base):
                 def emit(e): self.wfile.write(f"data: {json.dumps(e)}\n\n".encode()); self.wfile.flush()
                 try: emit({"reply": chat(*u, str(b.get("message", "")), emit)["reply"]})
                 except KeyError: emit({"reply": "Set LLM_URL, LLM_KEY and LLM_MODEL on the server."})
-                except Exception: emit({"reply": "The model request failed. Try again."})
+                except Exception as e: print("LLM error:", getattr(e, "code", type(e).__name__), e.read()[:300] if hasattr(e, "read") else "", flush=True); emit({"reply": "The model request failed: " + str(getattr(e, "code", type(e).__name__))})
                 return
             self.send(404, {"error": "not found"})
         except (Bad, ValueError, TypeError, AttributeError) as e: self.send(400, {"error": str(e)})
@@ -311,3 +311,4 @@ class H(Base):
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "8000")); print(f"http://localhost:{port}")
     ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
+
